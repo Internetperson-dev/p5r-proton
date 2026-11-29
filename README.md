@@ -2,20 +2,20 @@
 
 ## To do
 
-Fix issues with NVAPI which causes P5R Enhanced and Luma-Framework to crash without `PROTON_DISABLE_NVAPI=1` 
+- Fix issues with NVAPI which causes P5R Enhanced and Luma-Framework to crash without `PROTON_DISABLE_NVAPI=1` 
 
 
-This may also be the cause of the black screen on 3D elements when upscaling using the Luma-Framework (Alt + Tabbing can show one frame.)
+- This may also be the cause of the black screen on 3D elements when upscaling using the Luma-Framework (Alt + Tabbing can show one frame.)
 
 
-Dig further into the high CPU usage when playing the game.
+- Dig further into the high CPU usage when playing the game.
 
 
 
-See if fixing Alt + Tabbing with P5R Enhanced is possible. 
+- See if fixing Alt + Tabbing with P5R Enhanced is possible. 
 
 
-Maybe see if running the game in [Raven](https://github.com/mirkobrombin/raven) improves things? Either by running Steam and P5R in Raven, or building a bridge between Linux Steam and and Raven in comptablity tools. 
+Maybe see if running the game in [Raven](https://github.com/mirkobrombin/raven) improves things? Either by running Steam and P5R in Raven, or building a bridge between Linux Steam and and Raven in compatibility tools. 
 
 
 
