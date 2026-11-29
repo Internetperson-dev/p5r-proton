@@ -2,7 +2,7 @@
 
 ## To do
 
-- Fix issues with NVAPI which causes P5R Enhanced and Luma-Framework to crash without `PROTON_DISABLE_NVAPI=1` 
+- Fix issues with NVAPI which causes P5R Enhanced and Luma-Framework to crash without `PROTON_DISABLE_NVAPI=1`  (In Luma-Framework's case it seems to be linked to a unimplemented HDR procedure in Wine. This is with [msvcrt40 and vcrun2022](https://github.com/Filoppi/Luma-Framework/releases/tag/latest-840#:~:text=%28Linux%20only%29%20install%20msvcrt40%20and%20vcrun2022%20using%20protontricks) installed using Protontricks.
 
 
 - This may also be the cause of the black screen on 3D elements when upscaling using the Luma-Framework (Alt + Tabbing can show one frame.)
