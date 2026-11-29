@@ -8,7 +8,7 @@
 - This may also be the cause of the black screen on 3D elements when upscaling using the Luma-Framework (Alt + Tabbing can show one frame.)
 
 
-- Dig further into the high CPU usage when playing the game.
+- Dig further into the high CPU usage when playing the game (Part of it is the port of the game, the other part seems to be linked to a Proton regression past Proton 7. The performance does seem to be fixed in this fork compared to standard Proton Experimental) 
 
 
 
