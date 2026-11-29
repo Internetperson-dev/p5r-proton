@@ -1,5 +1,19 @@
 # p5r-proton
 
+## To do
+
+Fix issues with NVAPI which causes P5R Enhanced and Luma-Framework to crash without `PROTON_DISABLE_NVAPI=1` 
+This may also be the cause of the black screen on 3D elements when upscaling using the Luma-Framework (Alt + Tabbing can show one frame.)
+
+See if fixing alt + tabbing with P5R Enhanced is possible. Dig further into the high CPU usage when playing the game.
+
+
+
+Maybe see if running the game in [Raven](https://github.com/mirkobrombin/raven) improves things? Either by running Steam and P5R in Raven, or building a bridge between Linux Steam and and Raven in comptablity tools. 
+
+
+
+
 See:
 - https://github.com/ValveSoftware/Proton/issues/8687#:~:text=Though%2C%20reverting%20to%20Proton%207%2E0%2D6%20seems%20to%20make%20the%20game%20playable%20for%20me%2C%20unlike%20%40a%2Dwip0
 - https://github.com/ValveSoftware/Proton/issues/8617#:~:text=The%20menu%20and%20game%20runs%20at%20%7E25%2D30%20FPS%20using%20Proton%2D8%2E0%2D5%20and%20Proton%20Experimental%2E%20I%20didn%27t%20try%20Proton%209%2E0%2D4%2E%20It%20runs%20at%20%7E60%20FPS%20using%20Proton%207%2E0%2D6%20using%20the%20same%20configuration
@@ -13,8 +27,4 @@ I think the best way to solve it would be to have a Reloaded-II modification tha
 Even on Windows it seems the way Persona 5 Royal's PC port uses CPU is inefficient. 
 
 [The AI performance monitoring source code is here](https://github.com/Internetperson-dev/p5r-proton/tree/p5r-perfprobe-source)
-
-## To do
-
-Maybe see if running the game in [Raven](https://github.com/mirkobrombin/raven) improves things? Either by running Steam and P5R in Raven, or building a bridge between Linux Steam and and Raven in comptablity tools. 
 
