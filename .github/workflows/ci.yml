@@ -169,7 +169,7 @@ jobs:
           fi
           # These are informational: the scaler builds private newer copies
           # when the image packages are too old for wlroots 0.20.
-          for dep in wayland-server:1.24.0 libdrm:2.4.129 xkbcommon:1.8.0; do
+          for dep in wayland-server:1.24.0 libdrm:2.4.129 xkbcommon:1.8.0 pixman-1:0.46.0; do
             pkg=${dep%%:*}
             version=${dep#*:}
             if ! pkg-config --atleast-version="$version" "$pkg"; then
@@ -309,6 +309,7 @@ jobs:
           grep -q 'pkg-config --atleast-version=1.24.0 wayland-server' p5r-scaler-build.sh
           grep -q 'pkg-config --atleast-version=2.4.129 libdrm' p5r-scaler-build.sh
           grep -q 'pkg-config --atleast-version=1.8.0 xkbcommon' p5r-scaler-build.sh
+          grep -q 'pkg-config --atleast-version=0.46.0 pixman-1' p5r-scaler-build.sh
           grep -q 'build/prefix/lib/lib\*.so\*' Makefile.in
           test -x p5r-scaler-build.sh
           test -x p5r-linux-scaler/run-p5r-scaler.sh

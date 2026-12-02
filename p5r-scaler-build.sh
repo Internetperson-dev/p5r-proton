@@ -101,6 +101,16 @@ if ! pkg-config --atleast-version=1.8.0 xkbcommon; then
 		-Denable-bash-completion=false
 fi
 
+# wlroots' pixman renderer requires pixman 0.46 even though the top-level
+# dependency check only asks for 0.43.
+if ! pkg-config --atleast-version=0.46.0 pixman-1; then
+	fetch pixman-0.46.0 \
+		"https://cairographics.org/releases/pixman-0.46.0.tar.gz"
+	meson_install pixman "$src/build/src/pixman-0.46.0" \
+		-Dtests=disabled -Ddemos=disabled -Dgtk=disabled \
+		-Dlibpng=disabled -Dopenmp=disabled
+fi
+
 # Meson records LDFLAGS only when a build directory is created. Drop build
 # trees left over from before the RUNPATH was added so an incremental rerun
 # does not keep producing a compositor that ignores its bundled libraries.
