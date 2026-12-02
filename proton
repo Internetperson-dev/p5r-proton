@@ -1906,10 +1906,15 @@ class Session:
         # The scaler's wrapper normally sets this before Proton starts. We
         # launch it from inside Proton, after init_session(), so apply the same
         # controller policy here before Proton decides whether to advertise
-        # Steam's virtual gamepad. P5R_USE_STEAM_INPUT=1 keeps Steam Input.
+        # Steam's virtual gamepad. Only do it when the scaler will actually
+        # run; P5R_USE_STEAM_INPUT=1 keeps Steam Input.
+        scaler_wrapper = g_proton.path("files/share/p5r-linux-scaler/run-p5r-scaler.sh")
         if (os.environ.get("SteamGameId", 0) == "1687950" and
                 not nonzero(self.env.get("P5R_DISABLE_SCALER", "0")) and
-                self.env.get("P5R_USE_STEAM_INPUT", "0") != "1"):
+                self.env.get("P5R_USE_STEAM_INPUT", "0") != "1" and
+                (self.env.get("WAYLAND_DISPLAY") or
+                 self.env.get("XDG_SESSION_TYPE") == "wayland") and
+                os.access(scaler_wrapper, os.X_OK)):
             self.env["PROTON_NO_STEAMINPUT"] = "1"
 
         self.xrandr_bin = g_proton.xrandr_bin
