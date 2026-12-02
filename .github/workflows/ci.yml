@@ -279,13 +279,14 @@ jobs:
         run: |
           # Persona 5 Royal must launch through the bundled scaler, and the
           # submodule must remain the upstream project rather than a local copy.
+          set -x
           grep -q 'SteamGameId", 0) != "1687950"' proton
           grep -q 'P5R_DISABLE_SCALER' proton
           grep -q 'no Wayland display; launching without P5R-Linux-Scaler' proton
           grep -q 'files/share/p5r-linux-scaler/run-p5r-scaler.sh' proton
           grep -q 'Internetperson-dev/P5R-Linux-Scaler.git' .gitmodules
           grep -q '^all-dist: p5r-scaler-dist' Makefile.in
-          grep -q 'files/share/p5r-linux-scaler' Makefile.in
+          grep -q 'P5R_SCALER_DST := $(DST_DIR)/share/p5r-linux-scaler' Makefile.in
           test -x p5r-linux-scaler/run-p5r-scaler.sh
           test -x p5r-linux-scaler/scripts/build.sh
 
