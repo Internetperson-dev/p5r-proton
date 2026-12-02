@@ -142,22 +142,40 @@ jobs:
       - name: Ensure P5R-Linux-Scaler build dependencies
         run: |
           # P5R-Linux-Scaler builds wlroots and a nested Wayland compositor
-          # inside the SDK image. All of these are normally present, but make
-          # a missing header/package fail here instead of hours into the build.
+          # inside the SDK image. When the image's Wayland/libdrm/xkbcommon are
+          # older than wlroots 0.20 requires, p5r-scaler-build.sh compiles the
+          # minimum versions into its private prefix. These are the base
+          # packages that fallback build needs.
           set -eu
           missing=""
-          for dep in wayland-server wayland-client libdrm gbm egl glesv2 xkbcommon pixman-1; do
+          for dep in wayland-server wayland-client libdrm gbm egl glesv2 xkbcommon pixman-1 libffi expat; do
             if ! pkg-config --exists "$dep"; then
               missing="$missing $dep"
             fi
           done
-          if [ -n "$missing" ] || ! command -v wayland-scanner >/dev/null 2>&1; then
-            echo "Missing scaler build dependencies:$missing wayland-scanner"
+          tools=""
+          for tool in wayland-scanner bison flex ninja python3 curl tar xz; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+              tools="$tools $tool"
+            fi
+          done
+          if [ -n "$missing" ] || [ -n "$tools" ]; then
+            echo "Missing scaler build dependencies:$missing$tools"
             apt-get update
             apt-get install -y --no-install-recommends \
               pkg-config libwayland-dev libdrm-dev libegl-dev libgles-dev \
-              libgbm-dev libxkbcommon-dev libpixman-1-dev
+              libgbm-dev libxkbcommon-dev libpixman-1-dev libffi-dev \
+              libexpat1-dev bison flex ninja-build python3 curl xz-utils
           fi
+          # These are informational: the scaler builds private newer copies
+          # when the image packages are too old for wlroots 0.20.
+          for dep in wayland-server:1.24.0 libdrm:2.4.129 xkbcommon:1.8.0; do
+            pkg=${dep%%:*}
+            version=${dep#*:}
+            if ! pkg-config --atleast-version="$version" "$pkg"; then
+              echo "P5R-Linux-Scaler will build private $pkg >= $version"
+            fi
+          done
 
       - name: Determine build name
         id: build_name
@@ -287,6 +305,12 @@ jobs:
           grep -q 'Internetperson-dev/P5R-Linux-Scaler.git' .gitmodules
           grep -q '^all-dist: p5r-scaler-dist' Makefile.in
           grep -q 'P5R_SCALER_DST := $(DST_DIR)/share/p5r-linux-scaler' Makefile.in
+          grep -q 'p5r-scaler-build.sh' Makefile.in
+          grep -q 'pkg-config --atleast-version=1.24.0 wayland-server' p5r-scaler-build.sh
+          grep -q 'pkg-config --atleast-version=2.4.129 libdrm' p5r-scaler-build.sh
+          grep -q 'pkg-config --atleast-version=1.8.0 xkbcommon' p5r-scaler-build.sh
+          grep -q 'build/prefix/lib/lib\*.so\*' Makefile.in
+          test -x p5r-scaler-build.sh
           test -x p5r-linux-scaler/run-p5r-scaler.sh
           test -x p5r-linux-scaler/scripts/build.sh
 
@@ -429,7 +453,12 @@ jobs:
           # compositor inside the redistributable, not just in the source tree.
           test -x "artifact-check/$name/files/share/p5r-linux-scaler/run-p5r-scaler.sh"
           test -x "artifact-check/$name/files/share/p5r-linux-scaler/build/app/p5r-scaler"
-          test -d "artifact-check/$name/files/share/p5r-linux-scaler/build/prefix/lib"
+          scaler="artifact-check/$name/files/share/p5r-linux-scaler"
+          # The compositor must find its bundled wlroots through RUNPATH, and
+          # the private dependency fallbacks (Wayland/libdrm/xkbcommon when the
+          # SDK image is too old) must be shipped next to it.
+          find "$scaler/build/prefix/lib" -name 'libwlroots-*.so*' | grep -q .
+          readelf -d "$scaler/build/app/p5r-scaler" | grep -q '\$ORIGIN/../prefix/lib'
           sha512sum -c "$name.sha512sum"
           sha256sum -c SHA256SUMS
 

@@ -1840,21 +1840,16 @@ all-dist: protonfixes
 ifeq ($(TARGET_ARCH),x86_64)
 P5R_SCALER_SRC := $(SRCDIR)/p5r-linux-scaler
 P5R_SCALER_DST := $(DST_DIR)/share/p5r-linux-scaler
-P5R_SCALER_MESON := $(P5R_SCALER_SRC)/.venv/bin/meson
-
-$(P5R_SCALER_MESON):
-	mkdir -p $(dir $@)
-	printf '%s\n' '#!/bin/sh' 'exec python3 "$(SRCDIR)/meson/meson.py" "$$@"' > $@
-	chmod +x $@
+P5R_SCALER_BUILD := $(SRCDIR)/p5r-scaler-build.sh
 
 .PHONY: p5r-scaler-dist p5r-scaler-distclean
-p5r-scaler-dist: $(P5R_SCALER_MESON)
-	$(P5R_SCALER_SRC)/scripts/build.sh
+p5r-scaler-dist: $(P5R_SCALER_BUILD)
+	$(P5R_SCALER_BUILD)
 	rm -rf $(P5R_SCALER_DST)
 	mkdir -p $(P5R_SCALER_DST)/build/app $(P5R_SCALER_DST)/build/prefix/lib
 	cp -a $(P5R_SCALER_SRC)/run-p5r-scaler.sh $(P5R_SCALER_DST)/
 	cp -a $(P5R_SCALER_SRC)/build/app/p5r-scaler $(P5R_SCALER_DST)/build/app/
-	cp -a $(P5R_SCALER_SRC)/build/prefix/lib/libwlroots-*.so* $(P5R_SCALER_DST)/build/prefix/lib/
+	cp -a $(P5R_SCALER_SRC)/build/prefix/lib/lib*.so* $(P5R_SCALER_DST)/build/prefix/lib/
 
 all-dist: p5r-scaler-dist
 
