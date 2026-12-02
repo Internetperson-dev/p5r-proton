@@ -136,3 +136,7 @@
 [submodule "dxvk-igdext"]
 	path = dxvk-igdext
 	url = https://github.com/GameTechDev/dxvk-igdext
+[submodule "p5r-linux-scaler"]
+	path = p5r-linux-scaler
+	url = https://github.com/Internetperson-dev/P5R-Linux-Scaler.git
+	branch = main

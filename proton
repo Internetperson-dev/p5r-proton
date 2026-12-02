@@ -1902,6 +1902,16 @@ class Session:
     def __init__(self):
         self.log_file = None
         self.env = dict(os.environ)
+
+        # The scaler's wrapper normally sets this before Proton starts. We
+        # launch it from inside Proton, after init_session(), so apply the same
+        # controller policy here before Proton decides whether to advertise
+        # Steam's virtual gamepad. P5R_USE_STEAM_INPUT=1 keeps Steam Input.
+        if (os.environ.get("SteamGameId", 0) == "1687950" and
+                not nonzero(self.env.get("P5R_DISABLE_SCALER", "0")) and
+                self.env.get("P5R_USE_STEAM_INPUT", "0") != "1"):
+            self.env["PROTON_NO_STEAMINPUT"] = "1"
+
         self.xrandr_bin = g_proton.xrandr_bin
         self.dlloverrides = {
                 "steam.exe": "b", #always use our special built-in steam.exe
@@ -2950,6 +2960,31 @@ class Session:
             local_env = self.env
         return subprocess.call(args, env=local_env, stderr=self.log_file, stdout=self.log_file)
 
+    def maybe_wrap_p5r_scaler(self, command):
+        # Persona 5 Royal is rendered at 4K inside a nested wlroots compositor
+        # and downscaled to the host window by P5R-Linux-Scaler. This is
+        # deliberately limited to SteamGameId (not SteamAppId) so the
+        # compatibility tool cannot affect other games in the same prefix.
+        if os.environ.get("SteamGameId", 0) != "1687950":
+            return command
+        if nonzero(self.env.get("P5R_DISABLE_SCALER", "0")):
+            return command
+
+        # The scaler is a nested Wayland compositor. Without a host Wayland
+        # session it cannot create its backend, so keep the plain Proton launch
+        # instead of breaking the game on X11 or a headless Steam session.
+        if (not self.env.get("WAYLAND_DISPLAY") and
+                self.env.get("XDG_SESSION_TYPE") != "wayland"):
+            log("P5R: no Wayland display; launching without P5R-Linux-Scaler")
+            return command
+
+        wrapper = g_proton.path("files/share/p5r-linux-scaler/run-p5r-scaler.sh")
+        if not os.access(wrapper, os.X_OK):
+            log("P5R: scaler wrapper is missing; launching without P5R-Linux-Scaler")
+            return command
+        log("P5R: launching through P5R-Linux-Scaler")
+        return [wrapper, "--"] + command
+
     def run(self):
         umu_without_steam = "UMU_ID" in os.environ and os.environ.get("UMU_USE_STEAM") != "1"
         if umu_without_steam:
@@ -3001,7 +3036,8 @@ class Session:
             else:
                 argv = [g_proton.wine_bin, "c:\\windows\\system32\\steam.exe"]
 
-        rc = self.run_proc(adverb + argv + sys.argv[2:] + self.cmdlineappend)
+        command = adverb + argv + sys.argv[2:] + self.cmdlineappend
+        rc = self.run_proc(self.maybe_wrap_p5r_scaler(command))
 
         if remote_debug_proc:
             remote_debug_proc.kill()

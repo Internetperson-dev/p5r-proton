@@ -139,6 +139,26 @@ jobs:
       - name: Checkout submodules
         run: git submodule update --init --recursive --filter=tree:0
 
+      - name: Ensure P5R-Linux-Scaler build dependencies
+        run: |
+          # P5R-Linux-Scaler builds wlroots and a nested Wayland compositor
+          # inside the SDK image. All of these are normally present, but make
+          # a missing header/package fail here instead of hours into the build.
+          set -eu
+          missing=""
+          for dep in wayland-server wayland-client libdrm gbm egl glesv2 xkbcommon pixman-1; do
+            if ! pkg-config --exists "$dep"; then
+              missing="$missing $dep"
+            fi
+          done
+          if [ -n "$missing" ] || ! command -v wayland-scanner >/dev/null 2>&1; then
+            echo "Missing scaler build dependencies:$missing wayland-scanner"
+            apt-get update
+            apt-get install -y --no-install-recommends \
+              pkg-config libwayland-dev libdrm-dev libegl-dev libgles-dev \
+              libgbm-dev libxkbcommon-dev libpixman-1-dev
+          fi
+
       - name: Determine build name
         id: build_name
         run: echo "name=$(cat VERSION)" >> "$GITHUB_OUTPUT"
@@ -254,6 +274,20 @@ jobs:
           grep -q 'dxgi.maxFrameRate = -1' proton
           grep -q 'if "maxFrameRate" not in self.env.get("DXVK_CONFIG", ""):' \
             proton
+
+      - name: Verify P5R-Linux-Scaler integration
+        run: |
+          # Persona 5 Royal must launch through the bundled scaler, and the
+          # submodule must remain the upstream project rather than a local copy.
+          grep -q 'SteamGameId", 0) != "1687950"' proton
+          grep -q 'P5R_DISABLE_SCALER' proton
+          grep -q 'no Wayland display; launching without P5R-Linux-Scaler' proton
+          grep -q 'files/share/p5r-linux-scaler/run-p5r-scaler.sh' proton
+          grep -q 'Internetperson-dev/P5R-Linux-Scaler.git' .gitmodules
+          grep -q '^all-dist: p5r-scaler-dist' Makefile.in
+          grep -q 'files/share/p5r-linux-scaler' Makefile.in
+          test -x p5r-linux-scaler/run-p5r-scaler.sh
+          test -x p5r-linux-scaler/scripts/build.sh
 
       - name: Verify Wine 7 heap in-place resize
         run: |
@@ -375,8 +409,14 @@ jobs:
         run: |
           set -eu
           name="${{ steps.build_name.outputs.name }}"
-          tar -xzf "$name.tar.gz" "$name/version"
-          actual=$(cat "$name/version")
+          rm -rf artifact-check
+          mkdir artifact-check
+          # Only extract the small scaler payload; the full Proton tree is large
+          # and is already checked by the .sha512sum files below. The version
+          # stamp is read straight from the tarball.
+          tar -xzf "$name.tar.gz" -C artifact-check \
+            "$name/files/share/p5r-linux-scaler"
+          actual=$(tar -xzOf "$name.tar.gz" "$name/version")
           printf 'artifact version: %s\n' "$actual"
           if ! printf '%s\n' "$actual" | grep -Eq "^[[:digit:]]+ ${name}$"; then
             echo "expected '<timestamp> ${name}', got '$actual'" >&2
@@ -384,6 +424,11 @@ jobs:
           fi
           test -s "$name.sha512sum"
           test -s SHA256SUMS
+          # The automatic P5R launch path needs the wrapper and its built
+          # compositor inside the redistributable, not just in the source tree.
+          test -x "artifact-check/$name/files/share/p5r-linux-scaler/run-p5r-scaler.sh"
+          test -x "artifact-check/$name/files/share/p5r-linux-scaler/build/app/p5r-scaler"
+          test -d "artifact-check/$name/files/share/p5r-linux-scaler/build/prefix/lib"
           sha512sum -c "$name.sha512sum"
           sha256sum -c SHA256SUMS
 
